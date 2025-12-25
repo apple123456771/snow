@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>聖誕快樂</title>
+<style>
+  body {
+    margin: 0;
+    background: #000;
+    overflow: hidden;
+    background: url('main.jpg') 
+    no-repeat center center fixed;
+    background-size: cover;
+    overflow: hidden;
+
+  }
+  canvas {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 0; /* 雪花在背景 */
+  }
+  .random-img {
+    position: fixed;
+    max-width: 150px;
+    max-height: 150px;
+    opacity: 0;
+    transition: opacity 1s ease;
+    z-index: 1; /* 圖片在雪花上層 */
+  }
+</style>
+</head>
+<body>
+<canvas id="snowCanvas"></canvas>
+<audio autoplay loop controls>
+  <source src="【ちいかわ】ハチワレ／ジングルベル - ちいかわch (youtube).mp3" type="audio/mpeg">
+</audio>
+
+
+<script>
+/* ---------------- 雪花循環掉落 ---------------- */
+const canvas = document.getElementById('snowCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let snowflakes = [];
+
+class Snowflake {
+  constructor(x, y, size, speed) {
+    this.x = x;
+    this.y = y;
+    this.size = size;
+    this.speed = speed;
+    this.char = ['❄','❅','❆'][Math.floor(Math.random()*3)];
+    this.angle = Math.random() * 360;
+  }
+  update() {
+    this.y += this.speed;
+    this.angle += 1;
+    if (this.y > canvas.height + this.size) {
+      // 雪花掉出畫面後重置到頂部
+      this.y = -this.size;
+      this.x = Math.random() * canvas.width;
+    }
+  }
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle * Math.PI/180);
+    ctx.font = `${this.size}px Arial`;
+    ctx.fillStyle = 'white';
+    ctx.fillText(this.char, 0, 0);
+    ctx.restore();
+  }
+}
+
+function createSnowflake() {
+  const x = Math.random() * canvas.width;
+  const size = Math.random() * 20 + 10;
+  const speed = Math.random() * 1 + 0.5;
+  snowflakes.push(new Snowflake(x, -size, size, speed));
+}
+
+function animateSnow() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (snowflakes.length < 200) createSnowflake(); // 控制雪花數量
+  snowflakes.forEach(flake => {
+    flake.update();
+    flake.draw();
+  });
+  requestAnimationFrame(animateSnow);
+}
+animateSnow();
+
+/* ---------------- 隨機圖片 ---------------- */
+const images = [
+ '2025122201.png','2025122202.png','2025122204.png',
+    '2025122205.png','2025122206.png','2025122207.png'
+];
+
+let activeImages = new Set();
+
+function showRandomImage() {
+  const available = images.filter(src => !activeImages.has(src));
+  if (available.length === 0) return;
+
+  const src = available[Math.floor(Math.random() * available.length)];
+  const img = document.createElement('img');
+  img.classList.add('random-img');
+  img.src = src;
+
+  // 隨機位置，避免靠太近
+  let left, top;
+  let valid = false;
+  const minDistance = 120;
+  for (let i = 0; i < 20 && !valid; i++) {
+    left = Math.random() * (window.innerWidth - 150);
+    top = Math.random() * (window.innerHeight - 150);
+    valid = true;
+    document.querySelectorAll('.random-img').forEach(other => {
+      const dx = parseFloat(other.style.left) - left;
+      const dy = parseFloat(other.style.top) - top;
+      const distance = Math.sqrt(dx*dx + dy*dy);
+      if (distance < minDistance) valid = false;
+    });
+  }
+  if (!valid) return;
+
+  img.style.left = left + 'px';
+  img.style.top = top + 'px';
+  document.body.appendChild(img);
+  activeImages.add(src);
+
+  setTimeout(() => { img.style.opacity = 1; }, 50);
+
+  const stayTime = 1000 + Math.random() * 3000;
+  setTimeout(() => {
+    img.style.opacity = 0;
+    setTimeout(() => {
+      img.remove();
+      activeImages.delete(src);
+    }, 1000);
+  }, stayTime);
+}
+
+setInterval(showRandomImage, 2000);
+</script>
+</body>
+</html>
+
